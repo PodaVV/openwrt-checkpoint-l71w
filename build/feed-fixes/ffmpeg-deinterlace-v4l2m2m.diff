@@ -1,0 +1,10 @@
+--- a/multimedia/ffmpeg/Makefile	2026-12-12 16:47:27.956718516 +0000
++++ b/multimedia/ffmpeg/Makefile	2026-12-12 16:47:27.957889307 +0000
+@@ -520,6 +520,7 @@
+ 	$(call FFMPEG_OPT,FFMPEG_OPTIMIZE_SIZE,small) \
+ 	$(if $(CONFIG_FFMPEG_OPTIMIZE_SIZE),--disable-hardcoded-tables,--enable-hardcoded-tables) \
+ 	$(call FFMPEG_OPT,FFMPEG_LIBDRM,libdrm) \
++	$(if $(CONFIG_FFMPEG_LIBDRM),,--disable-filter=deinterlace_v4l2m2m) \
+ 	$(call FFMPEG_OPT,FFMPEG_V4L2_M2M,v4l2-m2m) \
+ 	$(call FFMPEG_OPT,FFMPEG_V4L2_REQUEST,v4l2-request) \
+ 	$(call FFMPEG_OPT,FFMPEG_V4L2_REQUEST,libudev) \
