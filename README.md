@@ -187,7 +187,9 @@ card): a firmware upgrade keeps settings but not installed packages.
 ## Building it yourself
 
 See [build/README.md](build/README.md): exact source commits, the build script and configuration, and how the extra
-kernel modules were built for the existing image.
+kernel modules were built for the existing image. It also describes a second image with UPnP, per-device traffic
+accounting (nlbwmon), Wake-on-LAN, a DLNA server and FAT32/exFAT/NTFS built in, which runs on our router since
+13.12.2026.
 
 ## License and credits
 
