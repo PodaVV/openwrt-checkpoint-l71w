@@ -39,7 +39,13 @@ Interface names in OpenWrt: WAN = `eth0`, DMZ = `eth2`, LAN1–LAN6 = `lan1`…`
 
 ## Downloads
 
-See [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases):
+See [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Two images of the same OpenWrt revision:
+
+- [**r38194-20261212**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212) (recommended) —
+  everything below plus UPnP/NAT-PMP, per-device traffic accounting (nlbwmon), a DLNA server, Wake-on-LAN,
+  FAT32/exFAT/NTFS and the 41 extra packages built in; runs on our unit since 13 Dec 2026;
+- [r38194-20261110](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261110) — the first,
+  smaller image; the extra packages and the source archives are attached to it.
 
 | File | What it is |
 |---|---|

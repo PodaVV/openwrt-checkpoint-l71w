@@ -39,7 +39,13 @@
 
 ## Скачать
 
-В разделе [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases):
+В разделе [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Два образа одной и той же ревизии OpenWrt:
+
+- [**r38194-20261212**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212) (рекомендуем) —
+  всё, что ниже, плюс встроенные UPnP/NAT-PMP, учёт трафика по устройствам (nlbwmon), DLNA-сервер, Wake-on-LAN,
+  FAT32/exFAT/NTFS и 41 дополнительный пакет; работает на нашем роутере с 13.12.2026;
+- [r38194-20261110](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261110) — первый, более
+  компактный образ; к нему приложены дополнительные пакеты и архивы исходников.
 
 | Файл | Что это |
 |---|---|
