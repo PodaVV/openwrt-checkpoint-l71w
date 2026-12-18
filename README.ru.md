@@ -52,6 +52,7 @@
 | `openwrt-alpine-al21200-checkpoint_l-71w-initramfs-kernel.bin` | образ, который работает из ОЗУ; передаётся по YMODEM при первой установке |
 | `openwrt-alpine-al21200-checkpoint_l-71w-squashfs-sysupgrade.bin` | прошивка, которая пишется в NAND |
 | `extra-packages-r38194.tar.gz` | 41 дополнительный пакет для этого образа (ниже) |
+| `luci-japanese-r38194.tar.gz` | японский интерфейс, 10 пакетов к любому из двух образов (см. ниже); приложен к r38194-20261212 |
 | `openwrt.tar.gz`, `packages.tar.gz`, `luci.tar.gz`, `routing.tar.gz` | исходный код именно тех коммитов, из которых собрано |
 | `*.manifest`, `*.buildinfo`, `SHA256SUMS` | список пакетов, сведения о сборке, контрольные суммы |
 
@@ -189,6 +190,25 @@ apk add --allow-untrusted extra/*.apk
 
 Пакеты не подписаны ключом OpenWrt, поэтому `--allow-untrusted`. Сохраните их копию (например, на карту microSD):
 обновление прошивки сохраняет настройки, но не установленные пакеты.
+
+## Японский интерфейс
+
+В образах есть LuCI на русском и английском. Японский можно добавить без перепрошивки: в архиве
+[`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz)
+10 языковых пакетов, собранных из того же коммита LuCI. Сам перевод сделан сообществом LuCI и неполный: около двух
+третей основного интерфейса, у принтера, SQM и Wake-on-LAN — меньше. Остальное показывается по-английски.
+
+```sh
+# r38194-20261212: сначала скопируйте архив, например scp -O luci-japanese-r38194.tar.gz root@192.168.1.1:/tmp/
+cd /tmp && mkdir ja && tar -xzf luci-japanese-r38194.tar.gz -C ja
+apk add --allow-untrusted ja/*.apk
+# в r38194-20261110 есть не все разделы: после распаковки, как выше, ставьте только эти пять
+cd /tmp/ja && apk add --allow-untrusted luci-i18n-base-ja-*.apk luci-i18n-firewall-ja-*.apk luci-i18n-ksmbd-ja-*.apk luci-i18n-package-manager-ja-*.apk luci-i18n-sqm-ja-*.apk
+# переключить на японский (или выбрать в меню «Система → Система → Язык и тема»)
+uci set luci.main.lang=ja && uci commit luci
+```
+
+Как и дополнительные пакеты, при обновлении прошивки они не сохраняются — их нужно поставить заново.
 
 ## Собрать самому
 

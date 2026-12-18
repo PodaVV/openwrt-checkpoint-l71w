@@ -67,3 +67,19 @@ Two things needed fixing:
 After a `sysupgrade` with kept settings, init scripts that you added yourself (for example Tailscale from the recipes)
 lose their `/etc/rc.d` start links: add those links to `/etc/sysupgrade.conf`, or run `/etc/init.d/<name> enable`
 again after the upgrade.
+
+## Japanese LuCI packages (18.12.2026)
+
+`luci-japanese-r38194.tar.gz` was built in the tree of the second image, without rebuilding the image. Append
+[`japanese-packages.config`](japanese-packages.config) to `.config`, then:
+
+```sh
+make defconfig
+make package/feeds/luci/luci-base/compile
+for a in firewall ksmbd minidlna nlbwmon p910nd package-manager sqm upnp wol; do
+    make package/feeds/luci/luci-app-$a/compile
+done
+```
+
+The packages are `bin/packages/*/luci/luci-i18n-*-ja-*.apk`. Restore the previous `.config` afterwards: otherwise the next
+image build includes them (`LUCI_LANG_ja` turns them into `=y`).

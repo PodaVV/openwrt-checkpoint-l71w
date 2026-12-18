@@ -44,6 +44,7 @@ OpenWrtでのインターフェース名：WAN = `eth0`、DMZ = `eth2`、LAN1～
 | `openwrt-alpine-al21200-checkpoint_l-71w-initramfs-kernel.bin` | RAM上で動作するイメージ。初回インストール時にYMODEMで送信する |
 | `openwrt-alpine-al21200-checkpoint_l-71w-squashfs-sysupgrade.bin` | NANDに書き込むファームウェア本体 |
 | `extra-packages-r38194.tar.gz` | このイメージ用の追加パッケージ41個（後述） |
+| `luci-japanese-r38194.tar.gz` | 日本語インターフェース用パッケージ10個。どちらのイメージでも使用可能（後述）。r38194-20261212に添付 |
 | `openwrt.tar.gz`、`packages.tar.gz`、`luci.tar.gz`、`routing.tar.gz` | 使用したコミットそのもののソースコード |
 | `*.manifest`、`*.buildinfo`、`SHA256SUMS` | パッケージ一覧、ビルド情報、チェックサム |
 
@@ -53,7 +54,7 @@ OpenWrtでのインターフェース名：WAN = `eth0`、DMZ = `eth2`、LAN1～
 
 このデバイスの標準的なOpenWrtパッケージに加えて、次のものを含みます：`luci-ssl`、`luci-app-firewall`、`luci-app-package-manager`、`wireguard-tools` + `luci-proto-wireguard`、`sqm-scripts` + `luci-app-sqm` + `kmod-sched-cake`、`ksmbd-server` + `luci-app-ksmbd`、`block-mount`、`e2fsprogs`、`kmod-fs-ext4`、`kmod-usb-storage-uas`、`htop`、LuCIのロシア語翻訳。完全な一覧は、リリースに添付の`.manifest`ファイルにあります。
 
-初回起動時、LuCIの表示言語は**ロシア語**に設定されています。*System → System → Language and Style*（ロシア語表示では*Система → Система → Язык и тема*）で英語に切り替えられます。LuCIの日本語翻訳は、このイメージには含まれていません。
+初回起動時、LuCIの表示言語は**ロシア語**に設定されています。*System → System → Language and Style*（ロシア語表示では*Система → Система → Язык и тема*）で英語に切り替えられます。LuCIの日本語翻訳はイメージには含まれていませんが、[追加パッケージ](#日本語インターフェース)で利用できます。
 
 そのほかはOpenWrtの標準設定です：LANはLAN1～LAN6で`192.168.1.1/24`、WANはDHCPクライアント、DMZは未設定、Wi-Fiは無効、**rootパスワードは未設定**です。すぐにパスワードを設定してください（`passwd`、またはLuCI上部の案内から）。
 
@@ -163,6 +164,22 @@ apk add --allow-untrusted extra/*.apk
 ```
 
 これらのパッケージはOpenWrtの鍵で署名されていないため、`--allow-untrusted`が必要です。アーカイブのコピーを（たとえばmicroSDカードに）保管しておいてください。ファームウェアを更新すると、設定は保持されますが、後から追加したパッケージは保持されません。
+
+## 日本語インターフェース
+
+イメージに含まれるLuCIの表示言語は、ロシア語と英語です。日本語は、ファームウェアを書き換えずに追加できます。[`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz)には、同じLuCIのコミットからビルドした言語パッケージ10個が入っています。翻訳はLuCIコミュニティによるもので、完全ではありません。翻訳済みなのは基本画面の約3分の2で、プリンター、SQM、Wake-on-LANの画面ではさらに少なくなります。未翻訳の部分は英語で表示されます。
+
+```sh
+# r38194-20261212の場合。先にアーカイブをコピーする。例：scp -O luci-japanese-r38194.tar.gz root@192.168.1.1:/tmp/
+cd /tmp && mkdir ja && tar -xzf luci-japanese-r38194.tar.gz -C ja
+apk add --allow-untrusted ja/*.apk
+# r38194-20261110には一部のアプリがないため、上記のように展開した後、次の5個だけをインストールする
+cd /tmp/ja && apk add --allow-untrusted luci-i18n-base-ja-*.apk luci-i18n-firewall-ja-*.apk luci-i18n-ksmbd-ja-*.apk luci-i18n-package-manager-ja-*.apk luci-i18n-sqm-ja-*.apk
+# 日本語に切り替える（または System → System → Language and Style で選択する）
+uci set luci.main.lang=ja && uci commit luci
+```
+
+追加パッケージと同様に、ファームウェアを更新すると保持されないため、再度インストールする必要があります。
 
 ## 自分でビルドする
 

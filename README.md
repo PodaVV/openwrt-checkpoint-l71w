@@ -52,6 +52,7 @@ See [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Two 
 | `openwrt-alpine-al21200-checkpoint_l-71w-initramfs-kernel.bin` | image that runs from RAM, sent over YMODEM for the first install |
 | `openwrt-alpine-al21200-checkpoint_l-71w-squashfs-sysupgrade.bin` | the firmware written to NAND |
 | `extra-packages-r38194.tar.gz` | 41 extra packages for this image (see below) |
+| `luci-japanese-r38194.tar.gz` | Japanese interface, 10 packages for either image (see below); attached to r38194-20261212 |
 | `openwrt.tar.gz`, `packages.tar.gz`, `luci.tar.gz`, `routing.tar.gz` | source code of the exact commits used |
 | `*.manifest`, `*.buildinfo`, `SHA256SUMS` | package list, build info, checksums |
 
@@ -189,6 +190,26 @@ apk add --allow-untrusted extra/*.apk
 
 The packages are not signed with an OpenWrt key, hence `--allow-untrusted`. Keep a copy (for example on the microSD
 card): a firmware upgrade keeps settings but not installed packages.
+
+## Japanese interface
+
+The images contain LuCI in Russian and English. Japanese can be added without reflashing:
+[`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz)
+holds 10 language packages built from the same LuCI commit. The translation itself is the one made by the LuCI community
+and is not complete: about two thirds of the main interface, less for printing, SQM and Wake-on-LAN. The rest is shown
+in English.
+
+```sh
+# r38194-20261212: copy the archive first, e.g. scp -O luci-japanese-r38194.tar.gz root@192.168.1.1:/tmp/
+cd /tmp && mkdir ja && tar -xzf luci-japanese-r38194.tar.gz -C ja
+apk add --allow-untrusted ja/*.apk
+# r38194-20261110 does not have all the apps: after unpacking as above, install only these five
+cd /tmp/ja && apk add --allow-untrusted luci-i18n-base-ja-*.apk luci-i18n-firewall-ja-*.apk luci-i18n-ksmbd-ja-*.apk luci-i18n-package-manager-ja-*.apk luci-i18n-sqm-ja-*.apk
+# switch to Japanese, or choose it in System → System → Language and Style
+uci set luci.main.lang=ja && uci commit luci
+```
+
+Like the extra packages, these are not kept by a firmware upgrade and have to be installed again.
 
 ## Building it yourself
 
