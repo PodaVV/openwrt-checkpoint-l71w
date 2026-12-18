@@ -1,6 +1,6 @@
 # OpenWrt for Check Point L-71W (1430/1450)
 
-[Русская версия](README.ru.md)
+[Русская версия](README.ru.md) | [日本語](README.ja.md)
 
 An unofficial OpenWrt SNAPSHOT build for the **Check Point L-71W**, the hardware sold as the 1430/1450 security
 appliances. It is based on the OpenWrt pull request

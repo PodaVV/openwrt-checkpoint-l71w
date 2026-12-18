@@ -1,6 +1,6 @@
 # OpenWrt для Check Point L-71W (1430/1450)
 
-[English version](README.md)
+[English version](README.md) | [日本語](README.ja.md)
 
 Неофициальная сборка OpenWrt SNAPSHOT для **Check Point L-71W** — это «железо» продавалось как устройства
 безопасности 1430/1450. В основе — заявка в OpenWrt [#24057](https://github.com/openwrt/openwrt/pull/24057) от
