@@ -39,11 +39,15 @@ Interface names in OpenWrt: WAN = `eth0`, DMZ = `eth2`, LAN1–LAN6 = `lan1`…`
 
 ## Downloads
 
-See [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Two images of the same OpenWrt revision:
+See [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Three images:
 
-- [**r38194-20261212**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212) (recommended) —
+- [**r39547-20261219**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261219) (newest) — OpenWrt main of
+  19 Dec 2026 with the commits of the pull request on top, Linux 6.18.68, security fixes in dnsmasq, Dropbear and
+  Mbed TLS; the same features as r38194-20261212; runs on our unit since 19 Dec 2026;
+- [r38194-20261212](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212) — the previous image,
+  Linux 6.18.60, ran on our unit from 13 to 19 Dec 2026; take it if the newest one gives you trouble:
   everything below plus UPnP/NAT-PMP, per-device traffic accounting (nlbwmon), a DLNA server, Wake-on-LAN,
-  FAT32/exFAT/NTFS and the 41 extra packages built in; runs on our unit since 13 Dec 2026;
+  FAT32/exFAT/NTFS and the 41 extra packages built in;
 - [r38194-20261110](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261110) — the first,
   smaller image; the extra packages and the source archives are attached to it.
 
@@ -51,13 +55,13 @@ See [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Two 
 |---|---|
 | `openwrt-alpine-al21200-checkpoint_l-71w-initramfs-kernel.bin` | image that runs from RAM, sent over YMODEM for the first install |
 | `openwrt-alpine-al21200-checkpoint_l-71w-squashfs-sysupgrade.bin` | the firmware written to NAND |
-| `extra-packages-r38194.tar.gz` | 41 extra packages for this image (see below) |
-| `luci-japanese-r38194.tar.gz` | Japanese interface, 10 packages for either image (see below); attached to r38194-20261212 |
-| `openwrt.tar.gz`, `packages.tar.gz`, `luci.tar.gz`, `routing.tar.gz` | source code of the exact commits used |
+| `extra-packages-r38194.tar.gz` | 41 extra packages, only for r38194-20261110 (see below) |
+| `luci-japanese-r39547.tar.gz`, `luci-japanese-r38194.tar.gz` | Japanese interface, 10 packages for the images of that revision (see below) |
+| `openwrt.tar.gz`, `packages.tar.gz`, `luci.tar.gz`, `routing.tar.gz` | source code of the exact commits used; attached to r39547-20261219 and r38194-20261110 |
 | `*.manifest`, `*.buildinfo`, `SHA256SUMS` | package list, build info, checksums |
 
-Build: OpenWrt SNAPSHOT `r38194-72b9500ee1`, Linux 6.18.60, built on 10 Nov 2026. How it was built:
-[build/README.md](build/README.md).
+The newest build is OpenWrt SNAPSHOT `r39547+5-03e16606c9` (`+5` are the pull-request commits). How the images were
+built: [build/README.md](build/README.md).
 
 ## What is in the firmware
 
@@ -76,7 +80,7 @@ Defaults are standard OpenWrt: LAN `192.168.1.1/24` on LAN1–LAN6, WAN = DHCP c
 |---|---|
 | Install over the mini-USB console (FTDI, appears as a COM port), YMODEM, sysupgrade to NAND | ✅ 10 Nov 2026 |
 | Boot from NAND, reboots, `sysupgrade` with kept settings | ✅ |
-| WAN as DHCP client, NAT to LAN and Wi-Fi | ✅ |
+| WAN as DHCP client, NAT to LAN and Wi-Fi | ✅ LAN PC, one download: 231 Mbit/s down, 195 up (19 Dec 2026, limited by the line or the server) |
 | LAN ports | ✅ used to transfer the image; not every port was checked |
 | Wi-Fi access point 2.4 GHz, WPA2, 802.11n | ✅ comes up; client speed not measured |
 | Wi-Fi client (station) mode | ✅ joined another network, got internet |
@@ -86,7 +90,7 @@ Defaults are standard OpenWrt: LAN `192.168.1.1/24` on LAN1–LAN6, WAN = DHCP c
 | Android USB tethering as backup internet, automatic failover | ✅ with extra packages (Pixel, `cdc_ncm`) |
 | LEDs: Wi-Fi, Internet, USB, SD | ✅ with [recipes](recipes/README.md#leds) |
 | Tailscale (userspace networking, subnet router) | ✅ see [recipes](recipes/README.md#remote-access-with-tailscale-no-public-ip-needed) |
-| SMB share on the microSD card | ⚠️ server runs; access from a client not tested |
+| SMB share on the microSD card | ✅ sign-in, write and delete from Windows 11 |
 | WireGuard, SQM | ⚠️ installed, not configured by us |
 | iPhone tethering, USB LTE modems | ⚠️ drivers included, not tested |
 | Reset / reboot buttons | ⬜ not tested |
@@ -94,7 +98,8 @@ Defaults are standard OpenWrt: LAN `192.168.1.1/24` on LAN1–LAN6, WAN = DHCP c
 
 Things we noticed:
 
-- `rtc-ds1307: hctosys: unable to read the hardware clock` at boot. On our unit the clock comes from NTP after boot.
+- `rtc-ds1307: hctosys: unable to read the hardware clock` at boot: harmless. The clock driver is
+  loaded a few seconds later and sets the time (`setting system clock to …`); ours was right after a boot with no network.
 - `xhci-pci-renesas: failed to load firmware renesas_usb_fw.mem, fallback to ROM`: harmless, USB works from the ROM.
 - After moving a printer from a PC to the router it was not detected (`error -71`) until we power-cycled the printer.
 - The Wi-Fi radio picked channel 13 on "auto". Some devices do not see channels 12–13; we limited auto to 1/6/11
@@ -170,6 +175,8 @@ Later upgrades are normal OpenWrt sysupgrades (LuCI *System → Backup / Flash F
 
 ## Extra packages
 
+This section is only for **r38194-20261110**; the newer images have these packages built in.
+
 The image has no package repository: official OpenWrt packages do not fit an unmerged target, and kernel modules must
 match this exact kernel (`kernel=6.18.60~e4fecbcbfe5c98cf96db934e2a417307`). `extra-packages-r38194.tar.gz` contains
 41 packages built from the same tree:
@@ -193,17 +200,19 @@ card): a firmware upgrade keeps settings but not installed packages.
 
 ## Japanese interface
 
-The images contain LuCI in Russian and English. Japanese can be added without reflashing:
-[`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz)
-holds 10 language packages built from the same LuCI commit. The translation itself is the one made by the LuCI community
+The images contain LuCI in Russian and English. Japanese can be added without reflashing.
+Take the archive of your image: [`luci-japanese-r39547.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261219/luci-japanese-r39547.tar.gz)
+or [`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz).
+Each holds 10 language packages built from the same LuCI commit as the image. The translation itself is the one made by the LuCI community
 and is not complete: about two thirds of the main interface, less for printing, SQM and Wake-on-LAN. The rest is shown
 in English.
 
 ```sh
-# r38194-20261212: copy the archive first, e.g. scp -O luci-japanese-r38194.tar.gz root@192.168.1.1:/tmp/
-cd /tmp && mkdir ja && tar -xzf luci-japanese-r38194.tar.gz -C ja
+# r39547-20261219: copy the archive first, e.g. scp -O luci-japanese-r39547.tar.gz root@192.168.1.1:/tmp/
+# (r38194-20261212: the same with luci-japanese-r38194.tar.gz)
+cd /tmp && mkdir ja && tar -xzf luci-japanese-r39547.tar.gz -C ja
 apk add --allow-untrusted ja/*.apk
-# r38194-20261110 does not have all the apps: after unpacking as above, install only these five
+# r38194-20261110 does not have all the apps: unpack luci-japanese-r38194.tar.gz as above, then install only these five
 cd /tmp/ja && apk add --allow-untrusted luci-i18n-base-ja-*.apk luci-i18n-firewall-ja-*.apk luci-i18n-ksmbd-ja-*.apk luci-i18n-package-manager-ja-*.apk luci-i18n-sqm-ja-*.apk
 # switch to Japanese, or choose it in System → System → Language and Style
 uci set luci.main.lang=ja && uci commit luci
@@ -215,8 +224,8 @@ Like the extra packages, these are not kept by a firmware upgrade and have to be
 
 See [build/README.md](build/README.md): exact source commits, the build script and configuration, and how the extra
 kernel modules were built for the existing image. It also describes a second image with UPnP, per-device traffic
-accounting (nlbwmon), Wake-on-LAN, a DLNA server and FAT32/exFAT/NTFS built in, which runs on our router since
-13.12.2026.
+accounting (nlbwmon), Wake-on-LAN, a DLNA server and FAT32/exFAT/NTFS built in, and the third image: the same package
+set on a newer OpenWrt, built by one self-contained script.
 
 ## License and credits
 

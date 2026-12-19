@@ -68,6 +68,32 @@ After a `sysupgrade` with kept settings, init scripts that you added yourself (f
 lose their `/etc/rc.d` start links: add those links to `/etc/sysupgrade.conf`, or run `/etc/init.d/<name> enable`
 again after the upgrade.
 
+## Third image (19.12.2026)
+
+The pull request was rebased on 22-24 Nov 2026 (head `2e24477a80`: LED triggers for Wi-Fi, USB and SD, a common DTS file,
+a config refresh), and OpenWrt main moved on with security fixes. The third image puts the five commits of the pull
+request on top of OpenWrt main; they apply without conflicts.
+
+| Tree | Repository | Commit |
+|---|---|---|
+| OpenWrt main | https://github.com/openwrt/openwrt | `03e16606c9cdfb02677352f8d66888ba474e25cd` |
+| pull request #24057, five commits cherry-picked on top | https://github.com/openwrt/openwrt/pull/24057 | `2e24477a80ae9781f0137de0ff6a5dece9d50ce6` |
+| packages feed | https://github.com/openwrt/packages | `e44b2171cf789ca2ae85cb9df3ddfaaee8851eb8` |
+| luci feed | https://github.com/openwrt/luci | `1210823bb4b42fa326b9301ba5552866099a3c8a` |
+| routing feed | https://github.com/openwrt/routing | `ea8633da9c461a9bdc62a0323439d31180762e03` |
+
+Version `r39547+5-03e16606c9`, Linux 6.18.68 (`6.18.68~629ea43d84a8a5f9c814fee2c1270f0c`), GCC 15.3 (OpenWrt switched its
+default from GCC 14). The requested packages are exactly those of the second image; the only addition is `ustp`, which is
+now in OpenWrt's default set for routers. 289 packages.
+
+[`build-image-20261219.sh`](build-image-20261219.sh) needs nothing from the earlier builds: it downloads the sources into
+a new folder, applies the pull request and the ffmpeg fix, checks the configuration and builds. It took 56 minutes with
+four threads. The release carries the source archives; `openwrt.tar.gz` there already contains the five commits. It has no
+Git history, so write the version by hand before building from it: `echo 'r39547+5-03e16606c9' > version`.
+
+We upgraded from the second image with `sysupgrade` and kept settings: 87 seconds until SSH answered, all services came up,
+including the ones whose start links are listed in `/etc/sysupgrade.conf`.
+
 ## Japanese LuCI packages (18.12.2026)
 
 `luci-japanese-r38194.tar.gz` was built in the tree of the second image, without rebuilding the image. Append
@@ -80,6 +106,8 @@ for a in firewall ksmbd minidlna nlbwmon p910nd package-manager sqm upnp wol; do
     make package/feeds/luci/luci-app-$a/compile
 done
 ```
+
+`luci-japanese-r39547.tar.gz` was built the same way in the tree of the third image.
 
 The packages are `bin/packages/*/luci/luci-i18n-*-ja-*.apk`. Restore the previous `.config` afterwards: otherwise the next
 image build includes them (`LUCI_LANG_ja` turns them into `=y`).

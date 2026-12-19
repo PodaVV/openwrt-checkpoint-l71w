@@ -39,11 +39,15 @@
 
 ## Скачать
 
-В разделе [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Два образа одной и той же ревизии OpenWrt:
+В разделе [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Три образа:
 
-- [**r38194-20261212**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212) (рекомендуем) —
+- [**r39547-20261219**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261219) (самый новый) —
+  основная ветка OpenWrt от 19.12.2026 с коммитами заявки поверх неё, Linux 6.18.68, исправления безопасности в
+  dnsmasq, Dropbear и Mbed TLS; возможности те же, что у r38194-20261212; работает на нашем роутере с 19.12.2026;
+- [r38194-20261212](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212) — предыдущий образ,
+  Linux 6.18.60, работал на нашем роутере с 13 по 19.12.2026; берите его, если с новым что-то не так:
   всё, что ниже, плюс встроенные UPnP/NAT-PMP, учёт трафика по устройствам (nlbwmon), DLNA-сервер, Wake-on-LAN,
-  FAT32/exFAT/NTFS и 41 дополнительный пакет; работает на нашем роутере с 13.12.2026;
+  FAT32/exFAT/NTFS и 41 дополнительный пакет;
 - [r38194-20261110](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261110) — первый, более
   компактный образ; к нему приложены дополнительные пакеты и архивы исходников.
 
@@ -51,12 +55,12 @@
 |---|---|
 | `openwrt-alpine-al21200-checkpoint_l-71w-initramfs-kernel.bin` | образ, который работает из ОЗУ; передаётся по YMODEM при первой установке |
 | `openwrt-alpine-al21200-checkpoint_l-71w-squashfs-sysupgrade.bin` | прошивка, которая пишется в NAND |
-| `extra-packages-r38194.tar.gz` | 41 дополнительный пакет для этого образа (ниже) |
-| `luci-japanese-r38194.tar.gz` | японский интерфейс, 10 пакетов к любому из двух образов (см. ниже); приложен к r38194-20261212 |
-| `openwrt.tar.gz`, `packages.tar.gz`, `luci.tar.gz`, `routing.tar.gz` | исходный код именно тех коммитов, из которых собрано |
+| `extra-packages-r38194.tar.gz` | 41 дополнительный пакет, только для r38194-20261110 (ниже) |
+| `luci-japanese-r39547.tar.gz`, `luci-japanese-r38194.tar.gz` | японский интерфейс, 10 пакетов к образам этой ревизии (см. ниже) |
+| `openwrt.tar.gz`, `packages.tar.gz`, `luci.tar.gz`, `routing.tar.gz` | исходный код именно тех коммитов, из которых собрано; приложен к r39547-20261219 и r38194-20261110 |
 | `*.manifest`, `*.buildinfo`, `SHA256SUMS` | список пакетов, сведения о сборке, контрольные суммы |
 
-Сборка: OpenWrt SNAPSHOT `r38194-72b9500ee1`, Linux 6.18.60, собрана 10.11.2026. Как собиралась —
+Самая новая сборка — OpenWrt SNAPSHOT `r39547+5-03e16606c9` (`+5` — коммиты заявки). Как собирались образы —
 [build/README.md](build/README.md) (на английском).
 
 ## Что в прошивке
@@ -86,7 +90,7 @@
 | Раздача интернета с Android по USB как запасной канал, автопереключение | ✅ с доп. пакетами (Pixel, `cdc_ncm`) |
 | Индикаторы Wi-Fi, Internet, USB, SD | ✅ по [рецептам](recipes/README.md#leds) |
 | Tailscale (userspace, раздача домашней сети) | ✅ см. [рецепты](recipes/README.md#remote-access-with-tailscale-no-public-ip-needed) |
-| Общая папка SMB на карте | ⚠️ сервер работает, вход с клиента не проверяли |
+| Общая папка SMB на карте | ✅ вход, запись и удаление файла из Windows 11 |
 | WireGuard, SQM | ⚠️ установлены, мы их не настраивали |
 | Раздача с iPhone, USB-модемы LTE | ⚠️ драйверы есть, не проверяли |
 | Кнопки сброса и перезагрузки | ⬜ не проверяли |
@@ -94,7 +98,9 @@
 
 Что заметили:
 
-- При загрузке `rtc-ds1307: hctosys: unable to read the hardware clock`. У нас время приходит по NTP после загрузки.
+- При загрузке `rtc-ds1307: hctosys: unable to read the hardware clock`. Не страшно: драйвер часов
+  загружается на несколько секунд позже и сам ставит время (`setting system clock to …`); у нас оно было верным и после
+  загрузки без сети.
 - `xhci-pci-renesas: failed to load firmware renesas_usb_fw.mem, fallback to ROM` — не страшно, USB работает из ROM.
 - Принтер, переставленный с ПК на роутер, не определялся (`error -71`), пока его не выключили и не включили.
 - На «авто» радио выбрало канал 13, а часть устройств каналы 12–13 не видит. Мы ограничили авто каналами 1/6/11
@@ -170,6 +176,8 @@ sysupgrade -n /tmp/fw.bin
 
 ## Дополнительные пакеты
 
+Этот раздел — только для **r38194-20261110**; в более новых образах эти пакеты уже встроены.
+
 У прошивки нет хранилища пакетов: официальные пакеты OpenWrt к непринятой платформе не подходят, а модули ядра должны
 совпадать именно с этим ядром (`kernel=6.18.60~e4fecbcbfe5c98cf96db934e2a417307`). В `extra-packages-r38194.tar.gz` —
 41 пакет, собранный в том же дереве:
@@ -193,16 +201,18 @@ apk add --allow-untrusted extra/*.apk
 
 ## Японский интерфейс
 
-В образах есть LuCI на русском и английском. Японский можно добавить без перепрошивки: в архиве
-[`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz)
-10 языковых пакетов, собранных из того же коммита LuCI. Сам перевод сделан сообществом LuCI и неполный: около двух
+В образах есть LuCI на русском и английском. Японский можно добавить без перепрошивки.
+Берите архив к своему образу: [`luci-japanese-r39547.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261219/luci-japanese-r39547.tar.gz)
+или [`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz).
+В каждом 10 языковых пакетов, собранных из того же коммита LuCI, что и образ. Сам перевод сделан сообществом LuCI и неполный: около двух
 третей основного интерфейса, у принтера, SQM и Wake-on-LAN — меньше. Остальное показывается по-английски.
 
 ```sh
-# r38194-20261212: сначала скопируйте архив, например scp -O luci-japanese-r38194.tar.gz root@192.168.1.1:/tmp/
-cd /tmp && mkdir ja && tar -xzf luci-japanese-r38194.tar.gz -C ja
+# r39547-20261219: сначала скопируйте архив, например scp -O luci-japanese-r39547.tar.gz root@192.168.1.1:/tmp/
+# (для r38194-20261212 — то же с luci-japanese-r38194.tar.gz)
+cd /tmp && mkdir ja && tar -xzf luci-japanese-r39547.tar.gz -C ja
 apk add --allow-untrusted ja/*.apk
-# в r38194-20261110 есть не все разделы: после распаковки, как выше, ставьте только эти пять
+# в r38194-20261110 есть не все разделы: распакуйте luci-japanese-r38194.tar.gz, как выше, и ставьте только эти пять
 cd /tmp/ja && apk add --allow-untrusted luci-i18n-base-ja-*.apk luci-i18n-firewall-ja-*.apk luci-i18n-ksmbd-ja-*.apk luci-i18n-package-manager-ja-*.apk luci-i18n-sqm-ja-*.apk
 # переключить на японский (или выбрать в меню «Система → Система → Язык и тема»)
 uci set luci.main.lang=ja && uci commit luci
@@ -214,8 +224,8 @@ uci set luci.main.lang=ja && uci commit luci
 
 См. [build/README.md](build/README.md): точные коммиты исходников, сценарий и настройка сборки, и как собирались
 дополнительные модули ядра для уже установленного образа. Там же — второй образ со встроенными UPnP, учётом трафика
-по устройствам (nlbwmon), Wake-on-LAN, DLNA-сервером и поддержкой FAT32/exFAT/NTFS; он работает на нашем роутере
-с 13.12.2026.
+по устройствам (nlbwmon), Wake-on-LAN, DLNA-сервером и поддержкой FAT32/exFAT/NTFS, и третий: тот же набор
+пакетов на более новой OpenWrt, собирается одним самостоятельным сценарием.
 
 ## Лицензии и благодарности
 
