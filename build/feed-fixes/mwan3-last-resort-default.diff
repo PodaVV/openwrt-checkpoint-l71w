@@ -1,0 +1,43 @@
+diff --git a/net/mwan3/files/etc/config/mwan3 b/net/mwan3/files/etc/config/mwan3
+index 5302d80..c3411ab 100644
+--- a/net/mwan3/files/etc/config/mwan3
++++ b/net/mwan3/files/etc/config/mwan3
+@@ -90,31 +90,38 @@ config member 'wanb6_m2_w2'
+ 	option metric '2'
+ 	option weight '2'
+ 
++# L-71W build: when no member of a policy is online, use the main routing table instead of
++# rejecting the traffic (mwan3 default: unreachable). Without this, IPv6 stops working while wan6 is not set up.
+ config policy 'wan_only'
+ 	list use_member 'wan_m1_w3'
+ 	list use_member 'wan6_m1_w3'
++	option last_resort 'default'
+ 
+ config policy 'wanb_only'
+ 	list use_member 'wanb_m1_w2'
+ 	list use_member 'wanb6_m1_w2'
++	option last_resort 'default'
+ 
+ config policy 'balanced'
+ 	list use_member 'wan_m1_w3'
+ 	list use_member 'wanb_m1_w3'
+ 	list use_member 'wan6_m1_w3'
+ 	list use_member 'wanb6_m1_w3'
++	option last_resort 'default'
+ 
+ config policy 'wan_wanb'
+ 	list use_member 'wan_m1_w3'
+ 	list use_member 'wanb_m2_w2'
+ 	list use_member 'wan6_m1_w3'
+ 	list use_member 'wanb6_m2_w2'
++	option last_resort 'default'
+ 
+ config policy 'wanb_wan'
+ 	list use_member 'wan_m2_w3'
+ 	list use_member 'wanb_m1_w2'
+ 	list use_member 'wan6_m2_w3'
+ 	list use_member 'wanb6_m1_w2'
++	option last_resort 'default'
+ 
+ config rule 'https'
+ 	option sticky '1'

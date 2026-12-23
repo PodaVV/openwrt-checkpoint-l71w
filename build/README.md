@@ -94,6 +94,45 @@ Git history, so write the version by hand before building from it: `echo 'r39547
 We upgraded from the second image with `sysupgrade` and kept settings: 87 seconds until SSH answered, all services came up,
 including the ones whose start links are listed in `/etc/sysupgrade.conf`.
 
+## Fourth image (23.12.2026)
+
+The sources of the third image, unchanged (the same OpenWrt tree and feed commits, so the release carries the same source
+archives), with a driver fix and mwan3 built in.
+
+**Byte counters.** In 1G mode (RGMII and SGMII; the L-71W uses them on all three Ethernet ports) the MAC counts bytes in
+32-bit registers, and the `al_eth` driver passed those values on unchanged. `rx/tx bytes` in `/proc/net/dev`, `ip -s link`
+and LuCI started again from zero every 4 GiB, about every 34 seconds at 1 Gbit/s.
+[`kernel-patches/900-al_eth-keep-64-bit-counters.patch`](kernel-patches/900-al_eth-keep-64-bit-counters.patch) keeps
+64-bit totals in the driver: it reads the hardware counters every 10 seconds and adds the 32-bit difference since the
+last read. `ethtool -S` is not changed. We reported the problem in the
+[pull request](https://github.com/openwrt/openwrt/pull/24057#issuecomment-7970436050); if the port gets its own fix,
+a later image will use that one.
+
+**mwan3** (several internet connections: failover or load balancing) is built in with its LuCI app and the Russian
+translation, [`mwan3.config`](mwan3.config). mwan3's own default configuration has its IPv6 members (`wan6`, `wanb6`)
+disabled, and a policy with no member online rejects the traffic (`last_resort` defaults to `unreachable`). With that
+configuration IPv6 traffic to the internet would be rejected until mwan3 is set up.
+[`feed-fixes/mwan3-last-resort-default.diff`](feed-fixes/mwan3-last-resort-default.diff) adds
+`option last_resort 'default'` to the five default policies: when none of their members is online, traffic uses the main
+routing table, as without mwan3. A configuration you wrote yourself is not touched: `sysupgrade` keeps
+`/etc/config/mwan3`, and the default one is only used when there is none (a fresh install, or an upgrade from an image
+without mwan3).
+
+The package set is that of the third image plus `mwan3`, `luci-app-mwan3`, `luci-i18n-mwan3-ru` and what they pull in
+(`iptables-nft`, `ip6tables-nft`, `ipset` and a few kernel modules): 314 packages, none removed. The built-in (`=y`) part of
+the kernel configuration is the same as in the third image except `CONFIG_NETFILTER_XTABLES_LEGACY=y`, which comes with
+the iptables modules; kernel `6.18.68~ec09ec8f…`, so kernel modules of the third image do not fit this one.
+
+[`build-image-20261223.sh`](build-image-20261223.sh) is self-contained like the script of the third image. We first built
+the image with this script before the mwan3 fix was added to it (with the download folder of the third image linked in,
+the same source files); that image runs on our unit. Then we applied the diff in the same tree and rebuilt: the release
+image has the same kernel and packages, except the rebuilt `mwan3` package. The final script was checked from scratch
+up to `CONFIG_OK`: the same configuration and the same patched files as the tree of the release image.
+
+On our unit we upgraded from the third image with `sysupgrade` and kept settings (about two minutes until SSH answered),
+then sent 4.8 GB through a LAN port: `ip -s link` showed 5.0 GB sent on `eth1`, without restarting from zero. Our unit
+runs the build from before the mwan3 fix; it has its own mwan3 configuration, so the default one is not used there.
+
 ## Japanese LuCI packages (18.12.2026)
 
 `luci-japanese-r38194.tar.gz` was built in the tree of the second image, without rebuilding the image. Append
@@ -108,6 +147,9 @@ done
 ```
 
 `luci-japanese-r39547.tar.gz` was built the same way in the tree of the third image.
+`luci-japanese-r39547-20261223.tar.gz` was built in the tree of the fourth image with one more line in `.config`,
+`CONFIG_PACKAGE_luci-i18n-mwan3-ja=m`, and `mwan3` added to the list of apps: 11 packages. `apk add --simulate` of all 11
+on the fourth image passes.
 
 The packages are `bin/packages/*/luci/luci-i18n-*-ja-*.apk`. Restore the previous `.config` afterwards: otherwise the next
 image build includes them (`LUCI_LANG_ja` turns them into `=y`).

@@ -34,10 +34,11 @@ OpenWrtでのインターフェース名：WAN = `eth0`、DMZ = `eth2`、LAN1～
 
 ## ダウンロード
 
-[Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases)から入手できます。3種類のイメージがあります。
+[Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases)から入手できます。4種類のイメージがあります。
 
-- [**r39547-20261219**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261219)（最新）：2026年12月19日時点のOpenWrtのmainブランチに、プルリクエストのコミットを適用したもの。Linux 6.18.68。dnsmasq、Dropbear、Mbed TLSのセキュリティ修正を含みます。機能はr38194-20261212と同じです。2026年12月19日から当方の実機で稼働中。
-- [r38194-20261212](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212)：1つ前のイメージ。Linux 6.18.60。2026年12月13日から19日まで当方の実機で稼働。最新版で問題が起きた場合はこちらを使用してください。以下のすべてに加えて、UPnP/NAT-PMP、端末ごとの通信量の集計（nlbwmon）、DLNAサーバー、Wake-on-LAN、FAT32/exFAT/NTFS、および41個の追加パッケージを組み込み済み。
+- [**r39547-20261223**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261223)（最新）：r39547-20261219と同じOpenWrtに、2つの変更を加えたもの。Ethernetポートの通信量カウンターが4 GiBごとにゼロに戻らなくなりました（ドライバーの修正）。また、mwan3（複数のインターネット接続のフェイルオーバーまたは負荷分散）を組み込みました。2026年12月23日から当方の実機で稼働中。
+- [r39547-20261219](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261219)：2026年12月19日時点のOpenWrtのmainブランチに、プルリクエストのコミットを適用したもの。Linux 6.18.68。dnsmasq、Dropbear、Mbed TLSのセキュリティ修正を含みます。機能はr38194-20261212と同じです。2026年12月19日から23日まで当方の実機で稼働。最新版で問題が起きた場合はこちらを使用してください。
+- [r38194-20261212](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212)：Linux 6.18.60。2026年12月13日から19日まで当方の実機で稼働。以下のすべてに加えて、UPnP/NAT-PMP、端末ごとの通信量の集計（nlbwmon）、DLNAサーバー、Wake-on-LAN、FAT32/exFAT/NTFS、および41個の追加パッケージを組み込み済み。
 - [r38194-20261110](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261110)：最初に公開した、より小さいイメージ。追加パッケージとソースアーカイブはこちらに添付しています。
 
 | ファイル | 内容 |
@@ -45,15 +46,15 @@ OpenWrtでのインターフェース名：WAN = `eth0`、DMZ = `eth2`、LAN1～
 | `openwrt-alpine-al21200-checkpoint_l-71w-initramfs-kernel.bin` | RAM上で動作するイメージ。初回インストール時にYMODEMで送信する |
 | `openwrt-alpine-al21200-checkpoint_l-71w-squashfs-sysupgrade.bin` | NANDに書き込むファームウェア本体 |
 | `extra-packages-r38194.tar.gz` | 追加パッケージ41個。r38194-20261110専用（後述） |
-| `luci-japanese-r39547.tar.gz`、`luci-japanese-r38194.tar.gz` | 日本語インターフェース用パッケージ10個。それぞれ同じリビジョンのイメージ用（後述） |
-| `openwrt.tar.gz`、`packages.tar.gz`、`luci.tar.gz`、`routing.tar.gz` | 使用したコミットそのもののソースコード。r39547-20261219とr38194-20261110に添付 |
+| `luci-japanese-r39547-20261223.tar.gz`、`luci-japanese-r39547.tar.gz`、`luci-japanese-r38194.tar.gz` | 日本語インターフェース用パッケージ。それぞれ同じリリースまたはリビジョンのイメージ用（後述） |
+| `openwrt.tar.gz`、`packages.tar.gz`、`luci.tar.gz`、`routing.tar.gz` | 使用したコミットそのもののソースコード。r39547-20261223、r39547-20261219、r38194-20261110に添付 |
 | `*.manifest`、`*.buildinfo`、`SHA256SUMS` | パッケージ一覧、ビルド情報、チェックサム |
 
 最新のビルドはOpenWrt SNAPSHOT `r39547+5-03e16606c9`です（`+5`はプルリクエストのコミット数）。ビルド方法は[build/README.md](build/README.md)（英語）を参照してください。
 
 ## ファームウェアの内容
 
-このデバイスの標準的なOpenWrtパッケージに加えて、次のものを含みます：`luci-ssl`、`luci-app-firewall`、`luci-app-package-manager`、`wireguard-tools` + `luci-proto-wireguard`、`sqm-scripts` + `luci-app-sqm` + `kmod-sched-cake`、`ksmbd-server` + `luci-app-ksmbd`、`block-mount`、`e2fsprogs`、`kmod-fs-ext4`、`kmod-usb-storage-uas`、`htop`、LuCIのロシア語翻訳。完全な一覧は、リリースに添付の`.manifest`ファイルにあります。
+このデバイスの標準的なOpenWrtパッケージに加えて、次のものを含みます：`luci-ssl`、`luci-app-firewall`、`luci-app-package-manager`、`wireguard-tools` + `luci-proto-wireguard`、`sqm-scripts` + `luci-app-sqm` + `kmod-sched-cake`、`ksmbd-server` + `luci-app-ksmbd`、`block-mount`、`e2fsprogs`、`kmod-fs-ext4`、`kmod-usb-storage-uas`、`htop`、LuCIのロシア語翻訳。r39547-20261223には`mwan3` + `luci-app-mwan3`も含まれます。完全な一覧は、リリースに添付の`.manifest`ファイルにあります。
 
 初回起動時、LuCIの表示言語は**ロシア語**に設定されています。*System → System → Language and Style*（ロシア語表示では*Система → Система → Язык и тема*）で英語に切り替えられます。LuCIの日本語翻訳はイメージには含まれていませんが、[追加パッケージ](#日本語インターフェース)で利用できます。
 
@@ -76,6 +77,9 @@ OpenWrtでのインターフェース名：WAN = `eth0`、DMZ = `eth2`、LAN1～
 | LED：Wi-Fi、インターネット、USB、SD | ✅ [レシピ](recipes/README.md#leds)を使用 |
 | Tailscale（ユーザー空間ネットワーキング、サブネットルーター） | ✅ [レシピ](recipes/README.md#remote-access-with-tailscale-no-public-ip-needed)を参照 |
 | microSDカードのSMB共有 | ✅ Windows 11からサインイン、書き込み、削除を確認 |
+| 4 GiBを超える通信量カウンター（`ip -s link`） | ✅ r39547-20261223：LANポート経由で4.8 GBを転送し、ゼロに戻らないことを確認 |
+| mwan3：2つのインターネット接続、フェイルオーバー | ✅ 2つ目の接続への切り替えと、元の接続への復帰が自動で行われることを確認 |
+| mwan3とIPv6 | ⬜ 未確認 |
 | WireGuard、SQM | ⚠️ インストール済みだが、当方では設定していない |
 | iPhoneのテザリング、USB LTEモデム | ⚠️ ドライバーは含まれるが未テスト |
 | リセットボタン／再起動ボタン | ⬜ 未テスト |
@@ -170,12 +174,12 @@ apk add --allow-untrusted extra/*.apk
 
 ## 日本語インターフェース
 
-イメージに含まれるLuCIの表示言語は、ロシア語と英語です。日本語は、ファームウェアを書き換えずに追加できます。使用中のイメージに合ったアーカイブを選んでください：[`luci-japanese-r39547.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261219/luci-japanese-r39547.tar.gz)または[`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz)。どちらにも、イメージと同じLuCIのコミットからビルドした言語パッケージ10個が入っています。翻訳はLuCIコミュニティによるもので、完全ではありません。翻訳済みなのは基本画面の約3分の2で、プリンター、SQM、Wake-on-LANの画面ではさらに少なくなります。未翻訳の部分は英語で表示されます。
+イメージに含まれるLuCIの表示言語は、ロシア語と英語です。日本語は、ファームウェアを書き換えずに追加できます。使用中のイメージに合ったアーカイブを選んでください：[`luci-japanese-r39547-20261223.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261223/luci-japanese-r39547-20261223.tar.gz)（11個、mwan3を含む）、[`luci-japanese-r39547.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261219/luci-japanese-r39547.tar.gz)、または[`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz)（それぞれ10個）。いずれも、イメージと同じLuCIのコミットからビルドした言語パッケージです。翻訳はLuCIコミュニティによるもので、完全ではありません。翻訳済みなのは基本画面とmwan3の画面の約3分の2で、プリンター、SQM、Wake-on-LANの画面ではさらに少なくなります。未翻訳の部分は英語で表示されます。
 
 ```sh
-# r39547-20261219の場合。先にアーカイブをコピーする。例：scp -O luci-japanese-r39547.tar.gz root@192.168.1.1:/tmp/
-# （r38194-20261212の場合は、luci-japanese-r38194.tar.gzで同じ手順）
-cd /tmp && mkdir ja && tar -xzf luci-japanese-r39547.tar.gz -C ja
+# r39547-20261223の場合。先にアーカイブをコピーする。例：scp -O luci-japanese-r39547-20261223.tar.gz root@192.168.1.1:/tmp/
+# （r39547-20261219の場合はluci-japanese-r39547.tar.gz、r38194-20261212の場合はluci-japanese-r38194.tar.gzで同じ手順）
+cd /tmp && mkdir ja && tar -xzf luci-japanese-r39547-20261223.tar.gz -C ja
 apk add --allow-untrusted ja/*.apk
 # r38194-20261110には一部のアプリがないため、luci-japanese-r38194.tar.gzを上記のように展開した後、次の5個だけをインストールする
 cd /tmp/ja && apk add --allow-untrusted luci-i18n-base-ja-*.apk luci-i18n-firewall-ja-*.apk luci-i18n-ksmbd-ja-*.apk luci-i18n-package-manager-ja-*.apk luci-i18n-sqm-ja-*.apk
@@ -187,7 +191,7 @@ uci set luci.main.lang=ja && uci commit luci
 
 ## 自分でビルドする
 
-[build/README.md](build/README.md)（英語）を参照してください。使用したソースのコミット、ビルドスクリプトと設定、既存のイメージに合わせて追加カーネルモジュールをビルドした方法を記載しています。UPnP、端末ごとの通信量の集計（nlbwmon）、Wake-on-LAN、DLNAサーバー、FAT32/exFAT/NTFSを組み込んだ2つ目のイメージについても説明しています。3つ目のイメージは、同じパッケージ構成をより新しいOpenWrtでビルドしたもので、単独で動作する1つのスクリプトで作成できます。
+[build/README.md](build/README.md)（英語）を参照してください。使用したソースのコミット、ビルドスクリプトと設定、既存のイメージに合わせて追加カーネルモジュールをビルドした方法を記載しています。UPnP、端末ごとの通信量の集計（nlbwmon）、Wake-on-LAN、DLNAサーバー、FAT32/exFAT/NTFSを組み込んだ2つ目のイメージについても説明しています。3つ目のイメージは、同じパッケージ構成をより新しいOpenWrtでビルドしたもので、単独で動作する1つのスクリプトで作成できます。4つ目のイメージでは、ドライバーのカウンターを修正し、mwan3を組み込みました。
 
 ## ライセンスと謝辞
 

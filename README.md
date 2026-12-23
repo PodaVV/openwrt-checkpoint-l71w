@@ -39,13 +39,18 @@ Interface names in OpenWrt: WAN = `eth0`, DMZ = `eth2`, LAN1–LAN6 = `lan1`…`
 
 ## Downloads
 
-See [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Three images:
+See [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Four images:
 
-- [**r39547-20261219**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261219) (newest) — OpenWrt main of
+- [**r39547-20261223**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261223) (newest) — the
+  same OpenWrt as r39547-20261219 with two additions: the traffic counters of the Ethernet ports no longer start again
+  from zero every 4 GiB (a driver fix), and mwan3 (several internet connections: failover or load balancing) is built
+  in; runs on our unit since 23 Dec 2026;
+- [r39547-20261219](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261219) — OpenWrt main of
   19 Dec 2026 with the commits of the pull request on top, Linux 6.18.68, security fixes in dnsmasq, Dropbear and
-  Mbed TLS; the same features as r38194-20261212; runs on our unit since 19 Dec 2026;
-- [r38194-20261212](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212) — the previous image,
-  Linux 6.18.60, ran on our unit from 13 to 19 Dec 2026; take it if the newest one gives you trouble:
+  Mbed TLS; the same features as r38194-20261212; ran on our unit from 19 to 23 Dec 2026; take it if the newest one
+  gives you trouble;
+- [r38194-20261212](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212) — Linux 6.18.60,
+  ran on our unit from 13 to 19 Dec 2026:
   everything below plus UPnP/NAT-PMP, per-device traffic accounting (nlbwmon), a DLNA server, Wake-on-LAN,
   FAT32/exFAT/NTFS and the 41 extra packages built in;
 - [r38194-20261110](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261110) — the first,
@@ -56,8 +61,8 @@ See [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Thre
 | `openwrt-alpine-al21200-checkpoint_l-71w-initramfs-kernel.bin` | image that runs from RAM, sent over YMODEM for the first install |
 | `openwrt-alpine-al21200-checkpoint_l-71w-squashfs-sysupgrade.bin` | the firmware written to NAND |
 | `extra-packages-r38194.tar.gz` | 41 extra packages, only for r38194-20261110 (see below) |
-| `luci-japanese-r39547.tar.gz`, `luci-japanese-r38194.tar.gz` | Japanese interface, 10 packages for the images of that revision (see below) |
-| `openwrt.tar.gz`, `packages.tar.gz`, `luci.tar.gz`, `routing.tar.gz` | source code of the exact commits used; attached to r39547-20261219 and r38194-20261110 |
+| `luci-japanese-r39547-20261223.tar.gz`, `luci-japanese-r39547.tar.gz`, `luci-japanese-r38194.tar.gz` | Japanese interface for the images of that release or revision (see below) |
+| `openwrt.tar.gz`, `packages.tar.gz`, `luci.tar.gz`, `routing.tar.gz` | source code of the exact commits used; attached to r39547-20261223, r39547-20261219 and r38194-20261110 |
 | `*.manifest`, `*.buildinfo`, `SHA256SUMS` | package list, build info, checksums |
 
 The newest build is OpenWrt SNAPSHOT `r39547+5-03e16606c9` (`+5` are the pull-request commits). How the images were
@@ -68,7 +73,7 @@ built: [build/README.md](build/README.md).
 On top of the default OpenWrt set for this device: `luci-ssl`, `luci-app-firewall`, `luci-app-package-manager`,
 `wireguard-tools` + `luci-proto-wireguard`, `sqm-scripts` + `luci-app-sqm` + `kmod-sched-cake`, `ksmbd-server` +
 `luci-app-ksmbd`, `block-mount`, `e2fsprogs`, `kmod-fs-ext4`, `kmod-usb-storage-uas`, `htop`, Russian translations of
-LuCI. The full list is in the `.manifest` file of the release.
+LuCI. r39547-20261223 also has `mwan3` + `luci-app-mwan3`. The full list is in the `.manifest` file of the release.
 
 The LuCI language is set to **Russian** on first boot. Switch to English in *System → System → Language and Style*.
 Defaults are standard OpenWrt: LAN `192.168.1.1/24` on LAN1–LAN6, WAN = DHCP client, DMZ not configured, Wi-Fi off,
@@ -91,6 +96,9 @@ Defaults are standard OpenWrt: LAN `192.168.1.1/24` on LAN1–LAN6, WAN = DHCP c
 | LEDs: Wi-Fi, Internet, USB, SD | ✅ with [recipes](recipes/README.md#leds) |
 | Tailscale (userspace networking, subnet router) | ✅ see [recipes](recipes/README.md#remote-access-with-tailscale-no-public-ip-needed) |
 | SMB share on the microSD card | ✅ sign-in, write and delete from Windows 11 |
+| Traffic counters past 4 GiB (`ip -s link`) | ✅ r39547-20261223: 4.8 GB through a LAN port, no restart from zero |
+| mwan3: two internet connections, failover | ✅ switched to the second connection and back by itself |
+| mwan3 with IPv6 | ⬜ not tested |
 | WireGuard, SQM | ⚠️ installed, not configured by us |
 | iPhone tethering, USB LTE modems | ⚠️ drivers included, not tested |
 | Reset / reboot buttons | ⬜ not tested |
@@ -201,16 +209,17 @@ card): a firmware upgrade keeps settings but not installed packages.
 ## Japanese interface
 
 The images contain LuCI in Russian and English. Japanese can be added without reflashing.
-Take the archive of your image: [`luci-japanese-r39547.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261219/luci-japanese-r39547.tar.gz)
-or [`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz).
-Each holds 10 language packages built from the same LuCI commit as the image. The translation itself is the one made by the LuCI community
-and is not complete: about two thirds of the main interface, less for printing, SQM and Wake-on-LAN. The rest is shown
+Take the archive of your image: [`luci-japanese-r39547-20261223.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261223/luci-japanese-r39547-20261223.tar.gz)
+(11 packages, mwan3 included), [`luci-japanese-r39547.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261219/luci-japanese-r39547.tar.gz)
+or [`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz)
+(10 packages each). They are built from the same LuCI commit as the image. The translation itself is the one made by the LuCI community
+and is not complete: about two thirds of the main interface and of mwan3, less for printing, SQM and Wake-on-LAN. The rest is shown
 in English.
 
 ```sh
-# r39547-20261219: copy the archive first, e.g. scp -O luci-japanese-r39547.tar.gz root@192.168.1.1:/tmp/
-# (r38194-20261212: the same with luci-japanese-r38194.tar.gz)
-cd /tmp && mkdir ja && tar -xzf luci-japanese-r39547.tar.gz -C ja
+# r39547-20261223: copy the archive first, e.g. scp -O luci-japanese-r39547-20261223.tar.gz root@192.168.1.1:/tmp/
+# (r39547-20261219: the same with luci-japanese-r39547.tar.gz; r38194-20261212: with luci-japanese-r38194.tar.gz)
+cd /tmp && mkdir ja && tar -xzf luci-japanese-r39547-20261223.tar.gz -C ja
 apk add --allow-untrusted ja/*.apk
 # r38194-20261110 does not have all the apps: unpack luci-japanese-r38194.tar.gz as above, then install only these five
 cd /tmp/ja && apk add --allow-untrusted luci-i18n-base-ja-*.apk luci-i18n-firewall-ja-*.apk luci-i18n-ksmbd-ja-*.apk luci-i18n-package-manager-ja-*.apk luci-i18n-sqm-ja-*.apk
@@ -224,8 +233,9 @@ Like the extra packages, these are not kept by a firmware upgrade and have to be
 
 See [build/README.md](build/README.md): exact source commits, the build script and configuration, and how the extra
 kernel modules were built for the existing image. It also describes a second image with UPnP, per-device traffic
-accounting (nlbwmon), Wake-on-LAN, a DLNA server and FAT32/exFAT/NTFS built in, and the third image: the same package
-set on a newer OpenWrt, built by one self-contained script.
+accounting (nlbwmon), Wake-on-LAN, a DLNA server and FAT32/exFAT/NTFS built in, the third image: the same package
+set on a newer OpenWrt, built by one self-contained script, and the fourth: the counter fix in the driver and mwan3
+built in.
 
 ## License and credits
 

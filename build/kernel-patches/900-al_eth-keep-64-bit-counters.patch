@@ -1,0 +1,201 @@
+Subject: al_eth: keep 64-bit byte and packet counters
+
+In 1G mode (RGMII, SGMII) al_eth_mac_stats_get() reads the byte counters
+from 32-bit MAC registers, and the frame counters are 32 bits wide in every
+mode. al_eth_get_stats64() passed them through unchanged, so rx/tx bytes in
+/proc/net/dev, `ip -s link` and LuCI restarted from zero every 4 GiB, about
+every 34 s at 1 Gbit/s.
+
+Keep 64-bit totals in software: add the unsigned 32-bit difference since the
+last read, and read every 10 s from a delayed work so that no counter wraps
+twice between two reads. The totals start from the hardware values when the
+interface comes up (the MAC may be reset on down), and no counters are read
+while it is down. 10G and faster MACs already have 64-bit byte counters,
+their values are passed through as before. ethtool -S is not changed.
+
+--- a/drivers/net/ethernet/al/al_eth.h	2026-12-22 23:39:38.735773400 +0000
++++ b/drivers/net/ethernet/al/al_eth.h	2026-12-22 23:39:38.749306200 +0000
+@@ -157,6 +157,23 @@
+   enum al_eth_retimer_channel channel;
+ };
+ 
++/*
++ * 64-bit totals of MAC counters that are narrower in hardware: in 1G mode the
++ * byte counters are 32 bits wide, the frame counters are 32 bits wide in every
++ * mode. Used only under al_eth_adapter.stats_lock.
++ */
++struct al_eth_stats64 {
++  struct al_eth_mac_stats mac; /* last hardware read */
++  u64 rx_bytes;
++  u64 tx_bytes;
++  u64 rx_packets;
++  u64 tx_packets;
++  u32 rx_bytes_last;
++  u32 tx_bytes_last;
++  u32 rx_packets_last;
++  u32 tx_packets_last;
++};
++
+ /* board specific private data structure */
+ struct al_eth_adapter {
+   /* OS defined structs */
+@@ -223,6 +240,9 @@
+   uint32_t msg_enable;
+   struct al_eth_mac_stats mac_stats;
+   struct al_eth_ec_stats ec_stats;
++  spinlock_t stats_lock; /* protects stats64 and 'up' changes */
++  struct al_eth_stats64 stats64;
++  struct delayed_work stats_task; /* reads the counters before they wrap */
+ 
+   enum al_eth_mac_mode mac_mode;
+   bool mac_mode_set; /* Relevant only when 'auto_speed' is set */
+--- a/drivers/net/ethernet/al/al_eth.c	2026-12-22 23:39:38.713044200 +0000
++++ b/drivers/net/ethernet/al/al_eth.c	2026-12-22 23:39:38.725044200 +0000
+@@ -2470,6 +2470,76 @@
+   al_eth_mac_start(&adapter->hal_adapter);
+ }
+ 
++/*
++ * Read the counters often enough that none wraps twice between two reads:
++ * a 32-bit byte counter wraps after about 34 s at 1 Gbit/s.
++ */
++#define AL_ETH_STATS_POLL_INTERVAL (10 * HZ)
++
++/* The same test as AL_ETH_IS_1G_MAC() in al_hal_eth_main.c */
++static bool al_eth_mac_octets_32bit(struct al_eth_adapter *adapter) {
++  return adapter->hal_adapter.mac_mode == AL_ETH_MAC_MODE_RGMII ||
++         adapter->hal_adapter.mac_mode == AL_ETH_MAC_MODE_SGMII;
++}
++
++/* Take the current hardware values as the base; called with stats_lock held */
++static void al_eth_stats64_resync(struct al_eth_adapter *adapter) {
++  struct al_eth_stats64 *s = &adapter->stats64;
++
++  al_eth_mac_stats_get(&adapter->hal_adapter, &s->mac);
++  s->rx_packets_last = s->mac.aFramesReceivedOK;
++  s->tx_packets_last = s->mac.aFramesTransmittedOK;
++  s->rx_bytes_last = (u32)s->mac.aOctetsReceivedOK;
++  s->tx_bytes_last = (u32)s->mac.aOctetsTransmittedOK;
++}
++
++/*
++ * Read the MAC counters and add what the narrow ones counted since the last
++ * read (unsigned 32-bit subtraction handles a wrap); called with stats_lock
++ * held and only while the interface is up.
++ */
++static void al_eth_stats64_update(struct al_eth_adapter *adapter) {
++  struct al_eth_stats64 *s = &adapter->stats64;
++  u32 v;
++
++  al_eth_mac_stats_get(&adapter->hal_adapter, &s->mac);
++
++  v = s->mac.aFramesReceivedOK;
++  s->rx_packets += (u32)(v - s->rx_packets_last);
++  s->rx_packets_last = v;
++  v = s->mac.aFramesTransmittedOK;
++  s->tx_packets += (u32)(v - s->tx_packets_last);
++  s->tx_packets_last = v;
++
++  if (al_eth_mac_octets_32bit(adapter)) {
++    v = (u32)s->mac.aOctetsReceivedOK;
++    s->rx_bytes += (u32)(v - s->rx_bytes_last);
++    s->rx_bytes_last = v;
++    v = (u32)s->mac.aOctetsTransmittedOK;
++    s->tx_bytes += (u32)(v - s->tx_bytes_last);
++    s->tx_bytes_last = v;
++  } else {
++    /* 10G and faster MACs have 64-bit byte counters */
++    s->rx_bytes = s->mac.aOctetsReceivedOK;
++    s->tx_bytes = s->mac.aOctetsTransmittedOK;
++  }
++}
++
++static void al_eth_stats_task(struct work_struct *work) {
++  struct al_eth_adapter *adapter =
++      container_of(to_delayed_work(work), struct al_eth_adapter, stats_task);
++  bool up;
++
++  spin_lock_bh(&adapter->stats_lock);
++  up = adapter->up;
++  if (up)
++    al_eth_stats64_update(adapter);
++  spin_unlock_bh(&adapter->stats_lock);
++
++  if (up)
++    schedule_delayed_work(&adapter->stats_task, AL_ETH_STATS_POLL_INTERVAL);
++}
++
+ static int al_eth_up(struct al_eth_adapter *adapter) {
+   int rc;
+ 
+@@ -2502,7 +2572,12 @@
+ 
+   al_eth_up_complete(adapter);
+ 
++  /* the MAC counters may have been reset: start the totals from here */
++  spin_lock_bh(&adapter->stats_lock);
++  al_eth_stats64_resync(adapter);
+   adapter->up = true;
++  spin_unlock_bh(&adapter->stats_lock);
++  schedule_delayed_work(&adapter->stats_task, AL_ETH_STATS_POLL_INTERVAL);
+ 
+   return rc;
+ 
+@@ -2729,7 +2804,11 @@
+ 
+   BUG_ON(!adapter->up);
+ 
++  /* no counter reads once the hardware below is stopped and reset */
++  cancel_delayed_work_sync(&adapter->stats_task);
++  spin_lock_bh(&adapter->stats_lock);
+   adapter->up = false;
++  spin_unlock_bh(&adapter->stats_lock);
+ 
+   netif_carrier_off(adapter->netdev);
+   al_eth_disable_int_sync(adapter);
+@@ -3130,18 +3209,20 @@
+ static void al_eth_get_stats64(struct net_device *netdev,
+                                struct rtnl_link_stats64 *stats) {
+   struct al_eth_adapter *adapter = netdev_priv(netdev);
+-  struct al_eth_mac_stats *mac_stats = &adapter->mac_stats;
++  struct al_eth_mac_stats *mac_stats = &adapter->stats64.mac;
+ 
+-  if (!adapter->up)
++  spin_lock_bh(&adapter->stats_lock);
++  if (!adapter->up) {
++    spin_unlock_bh(&adapter->stats_lock);
+     return;
++  }
+ 
+-  al_eth_mac_stats_get(&adapter->hal_adapter, mac_stats);
++  al_eth_stats64_update(adapter);
+ 
+-  stats->rx_packets = mac_stats->aFramesReceivedOK; /* including pause frames */
+-  stats->tx_packets =
+-      mac_stats->aFramesTransmittedOK; /* including pause frames */
+-  stats->rx_bytes = mac_stats->aOctetsReceivedOK;
+-  stats->tx_bytes = mac_stats->aOctetsTransmittedOK;
++  stats->rx_packets = adapter->stats64.rx_packets; /* including pause frames */
++  stats->tx_packets = adapter->stats64.tx_packets; /* including pause frames */
++  stats->rx_bytes = adapter->stats64.rx_bytes;
++  stats->tx_bytes = adapter->stats64.tx_bytes;
+   stats->rx_dropped = 0;
+   stats->multicast = mac_stats->ifInMulticastPkts;
+   stats->collisions = 0;
+@@ -3159,6 +3240,7 @@
+ 
+   stats->rx_errors = mac_stats->ifInErrors;
+   stats->tx_errors = mac_stats->ifOutErrors;
++  spin_unlock_bh(&adapter->stats_lock);
+ }
+ 
+ static void al_eth_get_drvinfo(struct net_device *dev,
+@@ -3918,6 +4000,8 @@
+    * cancel it, also on ports with a PHY where it is never scheduled.
+    */
+   INIT_DELAYED_WORK(&adapter->link_status_task, al_eth_link_status_task);
++  INIT_DELAYED_WORK(&adapter->stats_task, al_eth_stats_task);
++  spin_lock_init(&adapter->stats_lock);
+   hal_adapter = &adapter->hal_adapter;
+   adapter->msg_enable = netif_msg_init(debug, DEFAULT_MSG_ENABLE);
+ 
