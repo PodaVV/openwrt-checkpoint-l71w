@@ -39,16 +39,18 @@
 
 ## Скачать
 
-В разделе [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Четыре образа:
+В разделе [Releases](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases). Пять образов:
 
-- [**r39547-20261223**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261223) (самый новый) —
+- [**r39547-20261224**](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261224) (самый новый) —
+  r39547-20261223, в котором наше исправление счётчиков трафика заменено исправлением автора заявки: в байты теперь
+  входит заголовок Ethernet, как требует документация ядра; остальное то же;
+- [r39547-20261223](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261223) —
   тот же OpenWrt, что в r39547-20261219, и два добавления: счётчики трафика портов Ethernet больше не начинаются с нуля
   каждые 4 ГиБ (исправление драйвера), и встроен mwan3 (несколько подключений к интернету: резерв или распределение
-  нагрузки); работает на нашем роутере с 23.12.2026;
+  нагрузки); работал на нашем роутере с 23 по 24.12.2026; берите его, если с новым что-то не так;
 - [r39547-20261219](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r39547-20261219) —
   основная ветка OpenWrt от 19.12.2026 с коммитами заявки поверх неё, Linux 6.18.68, исправления безопасности в
   dnsmasq, Dropbear и Mbed TLS; возможности те же, что у r38194-20261212; работал на нашем роутере с 19 по 23.12.2026;
-  берите его, если с новым что-то не так;
 - [r38194-20261212](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/tag/r38194-20261212) —
   Linux 6.18.60, работал на нашем роутере с 13 по 19.12.2026:
   всё, что ниже, плюс встроенные UPnP/NAT-PMP, учёт трафика по устройствам (nlbwmon), DLNA-сервер, Wake-on-LAN,
@@ -62,7 +64,7 @@
 | `openwrt-alpine-al21200-checkpoint_l-71w-squashfs-sysupgrade.bin` | прошивка, которая пишется в NAND |
 | `extra-packages-r38194.tar.gz` | 41 дополнительный пакет, только для r38194-20261110 (ниже) |
 | `luci-japanese-r39547-20261223.tar.gz`, `luci-japanese-r39547.tar.gz`, `luci-japanese-r38194.tar.gz` | японский интерфейс к образам этого выпуска или ревизии (см. ниже) |
-| `openwrt.tar.gz`, `packages.tar.gz`, `luci.tar.gz`, `routing.tar.gz` | исходный код именно тех коммитов, из которых собрано; приложен к r39547-20261223, r39547-20261219 и r38194-20261110 |
+| `openwrt.tar.gz`, `packages.tar.gz`, `luci.tar.gz`, `routing.tar.gz` | исходный код именно тех коммитов, из которых собрано; приложен к r39547-20261224, r39547-20261223, r39547-20261219 и r38194-20261110 |
 | `*.manifest`, `*.buildinfo`, `SHA256SUMS` | список пакетов, сведения о сборке, контрольные суммы |
 
 Самая новая сборка — OpenWrt SNAPSHOT `r39547+5-03e16606c9` (`+5` — коммиты заявки). Как собирались образы —
@@ -73,7 +75,7 @@
 Сверх стандартного набора OpenWrt для этого устройства: `luci-ssl`, `luci-app-firewall`, `luci-app-package-manager`,
 `wireguard-tools` + `luci-proto-wireguard`, `sqm-scripts` + `luci-app-sqm` + `kmod-sched-cake`, `ksmbd-server` +
 `luci-app-ksmbd`, `block-mount`, `e2fsprogs`, `kmod-fs-ext4`, `kmod-usb-storage-uas`, `htop`, русский перевод LuCI.
-В r39547-20261223 есть ещё `mwan3` + `luci-app-mwan3`. Полный список — в файле `.manifest` в выпуске.
+В r39547-20261223 и r39547-20261224 есть ещё `mwan3` + `luci-app-mwan3`. Полный список — в файле `.manifest` в выпуске.
 
 Язык LuCI при первом запуске ставится **русский**; сменить — *Система → Система → Язык и оформление*.
 Остальное по умолчанию как в OpenWrt: LAN `192.168.1.1/24` на портах LAN1–LAN6, WAN получает адрес по DHCP, DMZ не
@@ -96,7 +98,7 @@
 | Индикаторы Wi-Fi, Internet, USB, SD | ✅ по [рецептам](recipes/README.md#leds) |
 | Tailscale (userspace, раздача домашней сети) | ✅ см. [рецепты](recipes/README.md#remote-access-with-tailscale-no-public-ip-needed) |
 | Общая папка SMB на карте | ✅ вход, запись и удаление файла из Windows 11 |
-| Счётчики трафика больше 4 ГиБ (`ip -s link`) | ✅ r39547-20261223: 4,8 ГБ через порт LAN, с нуля не начались |
+| Счётчики трафика больше 4 ГиБ (`ip -s link`) | ✅ r39547-20261224: по 4,8 ГБ в каждую сторону через LAN (`eth1`), с нуля не начались, число пакетов совпало с аппаратными счётчиками |
 | mwan3: два подключения к интернету, резерв | ✅ сам переключился на второе подключение и обратно |
 | mwan3 с IPv6 | ⬜ не проверяли |
 | WireGuard, SQM | ⚠️ установлены, мы их не настраивали |
@@ -211,13 +213,13 @@ apk add --allow-untrusted extra/*.apk
 
 В образах есть LuCI на русском и английском. Японский можно добавить без перепрошивки.
 Берите архив к своему образу: [`luci-japanese-r39547-20261223.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261223/luci-japanese-r39547-20261223.tar.gz)
-(11 пакетов, с mwan3), [`luci-japanese-r39547.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261219/luci-japanese-r39547.tar.gz)
+(11 пакетов, с mwan3; подходит и к r39547-20261224), [`luci-japanese-r39547.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r39547-20261219/luci-japanese-r39547.tar.gz)
 или [`luci-japanese-r38194.tar.gz`](https://github.com/PodaVV/openwrt-checkpoint-l71w/releases/download/r38194-20261212/luci-japanese-r38194.tar.gz)
 (по 10 пакетов). Они собраны из того же коммита LuCI, что и образ. Сам перевод сделан сообществом LuCI и неполный: около двух
 третей основного интерфейса и mwan3, у принтера, SQM и Wake-on-LAN — меньше. Остальное показывается по-английски.
 
 ```sh
-# r39547-20261223: сначала скопируйте архив, например scp -O luci-japanese-r39547-20261223.tar.gz root@192.168.1.1:/tmp/
+# r39547-20261224 и r39547-20261223: сначала скопируйте архив, например scp -O luci-japanese-r39547-20261223.tar.gz root@192.168.1.1:/tmp/
 # (для r39547-20261219 — то же с luci-japanese-r39547.tar.gz, для r38194-20261212 — с luci-japanese-r38194.tar.gz)
 cd /tmp && mkdir ja && tar -xzf luci-japanese-r39547-20261223.tar.gz -C ja
 apk add --allow-untrusted ja/*.apk
@@ -234,8 +236,8 @@ uci set luci.main.lang=ja && uci commit luci
 См. [build/README.md](build/README.md): точные коммиты исходников, сценарий и настройка сборки, и как собирались
 дополнительные модули ядра для уже установленного образа. Там же — второй образ со встроенными UPnP, учётом трафика
 по устройствам (nlbwmon), Wake-on-LAN, DLNA-сервером и поддержкой FAT32/exFAT/NTFS, третий: тот же набор
-пакетов на более новой OpenWrt, собирается одним самостоятельным сценарием, и четвёртый: исправление счётчиков в
-драйвере и встроенный mwan3.
+пакетов на более новой OpenWrt, собирается одним самостоятельным сценарием, четвёртый: исправление счётчиков в
+драйвере и встроенный mwan3, и пятый: исправление счётчиков от автора заявки вместо нашего.
 
 ## Лицензии и благодарности
 

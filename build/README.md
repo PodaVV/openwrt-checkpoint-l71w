@@ -133,6 +133,25 @@ On our unit we upgraded from the third image with `sysupgrade` and kept settings
 then sent 4.8 GB through a LAN port: `ip -s link` showed 5.0 GB sent on `eth1`, without restarting from zero. Our unit
 runs the build from before the mwan3 fix; it has its own mwan3 configuration, so the default one is not used there.
 
+## Fifth image (24.12.2026)
+
+The fourth image with a different counter fix. On 23 Dec 2026 the author of the pull request added his own one, so ours is
+no longer needed. [`900-al_eth-count-packets-and-bytes-in-software.patch`](kernel-patches/900-al_eth-count-packets-and-bytes-in-software.patch)
+is his change, unmodified: the difference of `al_eth.c` between commits `2e24477a80` (used in this image) and `35bef23de1`
+of the pull request. The rest of the pull request stays at `2e24477a80`.
+
+The driver now counts packets and bytes itself, in 64 bits, instead of reading the MAC registers. The byte counters
+include the 14-byte Ethernet header, as the kernel documentation (`if_link.h`) asks; the MAC registers, and so our patch,
+leave it out. Frames that the address filter drops are no longer counted. `ethtool -S` still shows the hardware counters.
+
+The configuration, the 314 packages and the kernel hash are those of the fourth image, so its Japanese packages fit.
+[`build-image-20261224.sh`](build-image-20261224.sh) is the script of the fourth image with the other patch. The release
+image was built in the tree of the fourth image after `make target/linux/clean`. Our unit runs an image that differs from it
+only in the text of `/etc/l71w-build`; the kernel and all other files are byte-identical.
+
+Checked on our unit: 4.8 GB in each direction through `eth1` (RGMII) without restarting from zero, and the packet counts
+match the MAC counters; [details](https://github.com/openwrt/openwrt/pull/24057#issuecomment-8039102334).
+
 ## Japanese LuCI packages (18.12.2026)
 
 `luci-japanese-r38194.tar.gz` was built in the tree of the second image, without rebuilding the image. Append

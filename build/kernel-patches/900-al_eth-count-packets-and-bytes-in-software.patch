@@ -1,0 +1,92 @@
+Subject: al_eth: count packets and bytes in software
+
+The fix by Sander van Deijck from pull request openwrt/openwrt#24057: the
+difference of al_eth.c between commits 2e24477a80 (24 Nov 2026, used in this
+image) and 35bef23de1 (23 Dec 2026) of the pull request, unchanged.
+
+In 1G mode the MAC byte counters are 32 bits wide and restarted from zero
+every 4 GiB. The driver now counts packets and bytes itself, in 64 bits.
+
+--- a/drivers/net/ethernet/al/al_eth.c
++++ b/drivers/net/ethernet/al/al_eth.c
+@@ -1469,6 +1469,8 @@
+   struct al_eth_ring *tx_ring = &adapter->tx_ring[qid];
+   struct netdev_queue *txq;
+   unsigned int tx_bytes = 0;
++  unsigned int wire_pkts = 0;
++  unsigned int wire_bytes = 0;
+   unsigned int total_done;
+   u16 next_to_clean;
+   int tx_pkt = 0;
+@@ -1508,6 +1510,15 @@
+     }
+ 
+     tx_bytes += skb->len;
++    wire_pkts++;
++    wire_bytes += skb->len;
++    /* the hardware repeats the headers in every TSO segment */
++    if (skb_is_gso(skb) && skb_shinfo(skb)->gso_segs > 1) {
++      unsigned int extra = skb_shinfo(skb)->gso_segs - 1;
++
++      wire_pkts += extra;
++      wire_bytes += extra * skb_tcp_all_headers(skb);
++    }
+     dev_dbg(&adapter->pdev->dev, "tx_poll: q %d skb %p completed\n", qid, skb);
+       dev_kfree_skb(skb);
+     tx_pkt++;
+@@ -1516,6 +1527,8 @@
+   }
+ 
+   netdev_tx_completed_queue(txq, tx_pkt, tx_bytes);
++  if (wire_pkts)
++    dev_sw_netstats_tx_add(adapter->netdev, wire_pkts, wire_bytes);
+ 
+   tx_ring->next_to_clean = next_to_clean;
+ 
+@@ -1717,10 +1730,14 @@
+ 
+     skb_record_rx_queue(skb, qid);
+ 
+-    if (hal_pkt->bufs[0].len <= adapter->small_copy_len)
++    if (hal_pkt->bufs[0].len <= adapter->small_copy_len) {
++      /* eth_type_trans() already pulled the Ethernet header */
++      dev_sw_netstats_rx_add(adapter->netdev, skb->len + ETH_HLEN);
+       napi_gro_receive(napi, skb);
+-    else
++    } else {
++      dev_sw_netstats_rx_add(adapter->netdev, skb->len);
+       napi_gro_frags(napi);
++    }
+ 
+   next:
+     budget--;
+@@ -3132,16 +3149,16 @@
+   struct al_eth_adapter *adapter = netdev_priv(netdev);
+   struct al_eth_mac_stats *mac_stats = &adapter->mac_stats;
+ 
++  /* Packets and bytes are counted in software: the MAC counters are 32 bits
++   * wide, so at 1 Gbit/s the byte counters wrap in about 34 seconds.
++   */
++  dev_fetch_sw_netstats(stats, netdev->tstats);
++
+   if (!adapter->up)
+     return;
+ 
+   al_eth_mac_stats_get(&adapter->hal_adapter, mac_stats);
+ 
+-  stats->rx_packets = mac_stats->aFramesReceivedOK; /* including pause frames */
+-  stats->tx_packets =
+-      mac_stats->aFramesTransmittedOK; /* including pause frames */
+-  stats->rx_bytes = mac_stats->aOctetsReceivedOK;
+-  stats->tx_bytes = mac_stats->aOctetsTransmittedOK;
+   stats->rx_dropped = 0;
+   stats->multicast = mac_stats->ifInMulticastPkts;
+   stats->collisions = 0;
+@@ -3983,6 +4000,7 @@
+ 
+   netdev->features = netdev->hw_features;
+   netdev->priv_flags |= IFF_UNICAST_FLT;
++  netdev->pcpu_stat_type = NETDEV_PCPU_STAT_TSTATS;
+ 
+   for (i = 0; i < AL_ETH_RX_RSS_TABLE_SIZE; i++)
+     adapter->rss_ind_tbl[i] = ethtool_rxfh_indir_default(i, AL_ETH_NUM_QUEUES);
